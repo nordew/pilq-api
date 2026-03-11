@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+!.env.dev
+
+tmp/
+*.exe
+*.out
+
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+.DS_Store

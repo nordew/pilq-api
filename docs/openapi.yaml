@@ -1,0 +1,116 @@
+openapi: "3.1.0"
+info:
+  title: Pilq API
+  description: Pilq — track what you take.
+  version: 1.0.0
+  contact:
+    url: https://pilq.life
+
+servers:
+  - url: /api/v1
+    description: API v1
+
+tags:
+  - name: Waitlist
+    description: Waitlist registration
+
+paths:
+  /waitlist:
+    post:
+      operationId: applyWaitlist
+      summary: Join the waitlist
+      description: |
+        Submit an email to join the Pilq waitlist.
+        Idempotent — re-submitting the same email returns 201 without side effects.
+      tags:
+        - Waitlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyRequest"
+            example:
+              email: user@example.com
+      responses:
+        "201":
+          description: Successfully joined the waitlist.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+              example:
+                data:
+                  message: "you're on the waitlist"
+        "400":
+          description: Invalid or missing email.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                missing:
+                  summary: Email not provided
+                  value:
+                    error: email is required
+                invalid:
+                  summary: Malformed email
+                  value:
+                    error: invalid email address
+        "429":
+          description: Rate limit exceeded (20 req/min per IP).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: rate limit exceeded
+        "500":
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: internal server error
+
+components:
+  schemas:
+    ApplyRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          description: Email address to register.
+          example: user@example.com
+
+    ApplyResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: "you're on the waitlist"
+
+    SuccessResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ApplyResponse"
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Human-readable error message.
+          example: email is required
+
+  headers:
+    X-Ray-Id:
+      description: Request trace ID. Forwarded if provided, otherwise generated.
+      schema:
+        type: string
+        format: uuid
