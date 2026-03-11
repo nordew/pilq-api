@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 	"os/signal"
-	"sync"
 	"syscall"
 
 	"go.uber.org/zap"
@@ -51,11 +50,9 @@ func run(ctx context.Context) error {
 
 	l.Info("db connected", zap.String("host", cfg.DB.Host))
 
-	var wg sync.WaitGroup
-
 	resend := resendclient.NewClient(cfg.Resend)
 	wlStorage := waitliststorage.NewStorage(pool)
-	wlService := waitlistservice.NewService(wlStorage, resend, &wg)
+	wlService := waitlistservice.NewService(wlStorage, resend)
 	wlHandler := waitlisthandler.NewHandler(wlService)
 
 	app := server.New(cfg, server.Handlers{
@@ -77,8 +74,6 @@ func run(ctx context.Context) error {
 	if err := app.Shutdown(); err != nil {
 		return fmt.Errorf("shutting down server: %w", err)
 	}
-
-	wg.Wait()
 
 	return nil
 }

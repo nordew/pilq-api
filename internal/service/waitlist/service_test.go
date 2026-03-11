@@ -3,7 +3,6 @@ package waitlist
 import (
 	"context"
 	"errors"
-	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -36,13 +35,12 @@ func (m *mockEmailSender) SendWaitlistConfirmation(ctx context.Context, email st
 
 func TestService_Apply(t *testing.T) {
 	tests := []struct {
-		name      string
-		email     string
-		storage   *mockStorage
-		sender    *mockEmailSender
-		wantErr   bool
-		wantKind  apperr.Kind
-		emailSent bool
+		name     string
+		email    string
+		storage  *mockStorage
+		sender   *mockEmailSender
+		wantErr  bool
+		wantKind apperr.Kind
 	}{
 		{
 			name:  "success",
@@ -53,7 +51,6 @@ func TestService_Apply(t *testing.T) {
 			sender: &mockEmailSender{
 				sendFn: func(_ context.Context, _ string) error { return nil },
 			},
-			emailSent: true,
 		},
 		{
 			name:  "invalid_email",
@@ -141,11 +138,9 @@ func TestService_Apply(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var wg sync.WaitGroup
-			svc := NewService(tt.storage, tt.sender, &wg)
+			svc := NewService(tt.storage, tt.sender)
 
 			err := svc.Apply(context.Background(), tt.email)
-			wg.Wait()
 
 			if tt.wantErr {
 				require.Error(t, err)
